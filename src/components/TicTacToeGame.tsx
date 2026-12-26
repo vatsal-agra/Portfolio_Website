@@ -72,7 +72,7 @@ export default function TicTacToeGame({ onClose }: { onClose: () => void }) {
                 </Button>
             </div>
 
-            <div className="flex gap-4 w-full max-w-[850px]">
+            <div className="flex flex-col md:flex-row gap-4 w-full max-w-[850px]">
                 {/* Game Board */}
                 <div className="flex-1 bg-blue-800/50 p-4 rounded-lg border-4 border-blue-600">
                     <div className="grid grid-cols-3 gap-2 max-w-[380px] mx-auto">
@@ -80,7 +80,7 @@ export default function TicTacToeGame({ onClose }: { onClose: () => void }) {
                             <button
                                 key={index}
                                 onClick={() => handleCellClick(index)}
-                                className={`w-[120px] h-[120px] text-5xl font-bold rounded-lg transition-all duration-200 ${cell
+                                className={`w-full aspect-square text-5xl font-bold rounded-lg transition-all duration-200 ${cell
                                         ? 'bg-blue-300 text-blue-900'
                                         : 'bg-gray-300 hover:bg-gray-200 text-gray-700'
                                     } ${winner ? 'cursor-not-allowed' : 'cursor-pointer hover:scale-105'}`}
@@ -93,7 +93,7 @@ export default function TicTacToeGame({ onClose }: { onClose: () => void }) {
                 </div>
 
                 {/* Score Panel */}
-                <div className="w-[260px] space-y-3">
+                <div className="w-full md:w-[260px] space-y-3">
                     <div className="bg-blue-800/50 p-4 rounded-lg border-4 border-blue-600">
                         <div className="space-y-3">
                             <div>

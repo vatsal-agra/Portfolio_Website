@@ -4,20 +4,20 @@ import { Button } from '@/components/ui/button';
 import { RotateCcw, X } from 'lucide-react';
 
 const ASSETS = {
-    player: '/src/assets/space invaders image/space-invaders.png',
-    background: '/src/assets/space invaders image/background.png',
-    enemy: '/src/assets/space invaders image/alien (1).png',
-    bullet: '/src/assets/space invaders image/bullet.png',
-    playBtn: '/src/assets/space invaders image/play.png',
-    upgradeBtn: '/src/assets/space invaders image/2X SPEED (2).png',
-    maxedBtn: '/src/assets/space invaders image/maxed.png',
-    icon: '/src/assets/space invaders image/rocket.png',
+    player: '/space_invaders/player.png',
+    background: '/space_invaders/background.png',
+    enemy: '/space_invaders/alien.png',
+    bullet: '/space_invaders/bullet.png',
+    playBtn: '/space_invaders/play.png',
+    upgradeBtn: '/space_invaders/upgrade.png',
+    maxedBtn: '/space_invaders/maxed.png',
+    icon: '/space_invaders/rocket.png',
 };
 
 const AUDIO = {
-    background: '/src/assets/space invaders image/background.wav',
-    laser: '/src/assets/space invaders image/laser.wav',
-    explosion: '/src/assets/space invaders image/explosion.wav',
+    background: '/space_invaders/background.wav',
+    laser: '/space_invaders/laser.wav',
+    explosion: '/space_invaders/explosion.wav',
 };
 
 // Python Source Constants & Globals simulation
@@ -65,6 +65,8 @@ interface GameState {
 
 export default function SpaceInvadersGame({ onClose }: { onClose: () => void }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
+    const rafRef = useRef(0);
+    const stoppedRef = useRef(false);
 
     // Mutable state ref to strictly follow the python persistent variable pattern
     const state = useRef<GameState>({
@@ -103,26 +105,27 @@ export default function SpaceInvadersGame({ onClose }: { onClose: () => void }) 
         let loadedCount = 0;
         const totalAssets = Object.keys(ASSETS).length;
 
+        const onAssetSettled = () => {
+            loadedCount++;
+            if (loadedCount === totalAssets && !state.current.loaded) {
+                state.current.loaded = true;
+                rafRef.current = requestAnimationFrame(gameLoop);
+            }
+        };
+
         Object.entries(ASSETS).forEach(([key, src]) => {
             const img = new Image();
-            img.src = src;
+            // Assign handlers BEFORE src — otherwise a cached image fires its load
+            // event before we start listening and the game never starts.
             img.onload = () => {
                 state.current.images[key] = img;
-                loadedCount++;
-                if (loadedCount === totalAssets) {
-                    state.current.loaded = true;
-                    // Start Loop
-                    requestAnimationFrame(gameLoop);
-                }
+                onAssetSettled();
             };
             img.onerror = () => {
                 console.error(`Failed to load image: ${src}`);
-                loadedCount++;
-                if (loadedCount === totalAssets) {
-                    state.current.loaded = true;
-                    requestAnimationFrame(gameLoop);
-                }
+                onAssetSettled();
             };
+            img.src = src;
         });
 
         // Load Audio Assets
@@ -137,8 +140,10 @@ export default function SpaceInvadersGame({ onClose }: { onClose: () => void }) 
         });
         state.current.audioLoaded = true;
 
-        // Cleanup: Stop all audio when component unmounts
+        // Cleanup: stop the loop + all audio when component unmounts
         return () => {
+            stoppedRef.current = true;
+            cancelAnimationFrame(rafRef.current);
             Object.values(state.current.audio).forEach(audio => {
                 audio.pause();
                 audio.currentTime = 0;
@@ -214,10 +219,11 @@ export default function SpaceInvadersGame({ onClose }: { onClose: () => void }) 
     };
 
     const gameLoop = () => {
+        if (stoppedRef.current) return;
         const canvas = canvasRef.current;
-        if (!canvas) return;
+        if (!canvas) { rafRef.current = requestAnimationFrame(gameLoop); return; }
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) { rafRef.current = requestAnimationFrame(gameLoop); return; }
         const s = state.current;
 
         // Clear Screen
@@ -238,7 +244,7 @@ export default function SpaceInvadersGame({ onClose }: { onClose: () => void }) 
             renderWin(ctx, s);
         }
 
-        requestAnimationFrame(gameLoop);
+        rafRef.current = requestAnimationFrame(gameLoop);
     };
 
     const renderMenu = (ctx: CanvasRenderingContext2D, s: GameState) => {

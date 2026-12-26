@@ -235,8 +235,8 @@ export default function PathfinderGame({ onClose }: { onClose: () => void }) {
         if (!canvas || isRunning) return;
 
         const rect = canvas.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
+        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+        const y = (e.clientY - rect.top) * (canvas.height / rect.height);
 
         const col = Math.floor(x / CELL_SIZE);
         const row = Math.floor(y / CELL_SIZE);
@@ -280,7 +280,7 @@ export default function PathfinderGame({ onClose }: { onClose: () => void }) {
 
     return (
         <div className="flex flex-col items-center justify-center bg-black p-4 rounded-lg relative">
-            <div className="flex w-full justify-between items-center mb-4 max-w-[800px]">
+            <div className="flex w-full flex-wrap justify-between items-center mb-4 max-w-[800px]">
                 <span className="text-white text-xl font-bold">A* Pathfinder Visualizer</span>
                 <div className="flex gap-2">
                     <Button variant="ghost" size="sm" className="text-white hover:bg-zinc-800" onClick={runAlgorithm} disabled={isRunning}>
@@ -310,7 +310,7 @@ export default function PathfinderGame({ onClose }: { onClose: () => void }) {
             </div>
 
             <div className="mt-4 text-white text-sm text-center max-w-[800px]">
-                <div className="flex gap-4 justify-center mb-2">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 justify-center mb-2">
                     <span><span className="inline-block w-4 h-4 bg-orange-500 mr-1"></span>Start</span>
                     <span><span className="inline-block w-4 h-4 bg-cyan-400 mr-1"></span>End</span>
                     <span><span className="inline-block w-4 h-4 bg-black border border-white mr-1"></span>Barrier</span>
