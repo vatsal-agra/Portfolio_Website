@@ -1,12 +1,51 @@
-import { ArrowUpRight, Plus } from 'lucide-react';
-import { featuredProjects, GITHUB_PROFILE } from '@/data/projects';
+import { ArrowUpRight } from 'lucide-react';
+import { featuredProjects, GITHUB_PROFILE, type Project } from '@/data/projects';
 import { useProjectDialog } from './ProjectDialog';
 
-const live = featuredProjects.filter((p) => p.thumbnail);
-const rest = featuredProjects.filter((p) => !p.thumbnail);
+const Shot = ({ project, name }: { project: Project; name: string }) => {
+  const { openProject } = useProjectDialog();
+  return (
+    <button
+      onClick={() => openProject(project)}
+      aria-label={`How ${name} works`}
+      className="group block w-full overflow-hidden rounded-md border"
+    >
+      <img
+        src={project.thumbnail}
+        alt=""
+        width={1400}
+        height={875}
+        loading="lazy"
+        className="aspect-[16/10] w-full object-cover object-left-top transition-transform duration-500 group-hover:scale-[1.02]"
+      />
+    </button>
+  );
+};
+
+const Links = ({ project }: { project: Project }) => {
+  const { openProject } = useProjectDialog();
+  const href = project.demo ?? project.github;
+  return (
+    <div className="mt-5 flex flex-wrap gap-x-7 gap-y-3 font-medium">
+      {href && (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-primary underline-offset-[6px] hover:underline"
+        >
+          {project.demo ? 'Visit site' : 'View on GitHub'} <ArrowUpRight size={18} aria-hidden />
+        </a>
+      )}
+      <button onClick={() => openProject(project)} className="underline-offset-[6px] hover:underline">
+        How it works
+      </button>
+    </div>
+  );
+};
 
 const Work = () => {
-  const { openProject } = useProjectDialog();
+  const [lead, ...rest] = featuredProjects;
 
   return (
     <section id="work" className="wrap py-24 lg:py-36">
@@ -17,79 +56,43 @@ const Work = () => {
         </p>
       </div>
 
-      <div className="mt-14 grid gap-x-8 gap-y-14 lg:mt-20 lg:grid-cols-12">
-        {live.map((p, i) => {
-          const [name] = p.title.split(' — ');
+      <article className="mt-14 grid items-center gap-x-12 gap-y-6 lg:mt-20 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <Shot project={lead} name={lead.title} />
+        </div>
+        <div className="lg:col-span-4">
+          <h3 className="display text-3xl lg:text-4xl">{lead.title}</h3>
+          <p className="mt-3 font-medium">{lead.tag}</p>
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{lead.description}</p>
+          <Links project={lead} />
+        </div>
+      </article>
+
+      <div className="mt-16 grid gap-x-8 gap-y-16 md:grid-cols-2 lg:mt-24 lg:gap-x-12 lg:gap-y-20">
+        {rest.map((p) => {
+          const [name, subtitle] = p.title.split(' — ');
           return (
-            <article key={p.repoName} className={i === 0 ? 'lg:col-span-7' : 'lg:col-span-5'}>
-              <a
-                href={p.demo}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Visit ${name}`}
-                className="group block overflow-hidden rounded-md border"
-              >
-                <img
-                  src={p.thumbnail}
-                  alt={`${name} home page`}
-                  width={1440}
-                  height={900}
-                  className="aspect-[16/10] w-full object-cover object-left-top transition-transform duration-500 group-hover:scale-[1.02] lg:aspect-auto lg:h-[27rem]"
-                />
-              </a>
-              <h3 className="mt-6 text-2xl font-semibold tracking-tight">{p.title}</h3>
-              <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">{p.description}</p>
-              <div className="mt-5 flex gap-7 font-medium">
-                <a
-                  href={p.demo}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-primary underline-offset-[6px] hover:underline"
-                >
-                  Visit site <ArrowUpRight size={18} aria-hidden />
-                </a>
-                <button onClick={() => openProject(p)} className="underline-offset-[6px] hover:underline">
-                  How it works
-                </button>
+            <article key={p.repoName}>
+              <Shot project={p} name={name} />
+              <div className="mt-6 flex items-baseline justify-between gap-6">
+                <h3 className="text-2xl font-semibold leading-tight tracking-tight">{name}</h3>
+                <p className="shrink-0 font-medium">{p.tag}</p>
               </div>
+              {subtitle && <p className="mt-1.5 text-muted-foreground">{subtitle}</p>}
+              <p className="mt-3 max-w-xl leading-relaxed text-muted-foreground">{p.description}</p>
+              <Links project={p} />
             </article>
           );
         })}
       </div>
 
-      <ul className="mt-20 border-t lg:mt-28">
-        {rest.map((p) => {
-          const [name, subtitle] = p.title.split(' — ');
-          return (
-            <li key={p.repoName} className="border-b">
-              <button
-                onClick={() => openProject(p)}
-                className="grid w-full gap-x-8 gap-y-3 py-8 text-left lg:grid-cols-12 lg:py-10"
-              >
-                <span className="lg:col-span-5">
-                  <span className="row-title block text-2xl font-semibold leading-tight tracking-tight lg:text-[1.75rem]">
-                    {name}
-                  </span>
-                  {subtitle && <span className="mt-1.5 block text-muted-foreground">{subtitle}</span>}
-                </span>
-                <span className="leading-relaxed text-muted-foreground lg:col-span-5">{p.description}</span>
-                <span className="flex items-start justify-between gap-4 font-medium lg:col-span-2">
-                  {p.tag}
-                  <Plus size={22} className="shrink-0 text-primary" aria-hidden />
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-
       <a
         href={GITHUB_PROFILE}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-10 inline-flex items-center gap-1 font-medium text-primary underline-offset-[6px] hover:underline"
+        className="mt-16 inline-flex items-center gap-1 text-lg font-medium text-primary underline-offset-[6px] hover:underline lg:mt-20"
       >
-        More on GitHub <ArrowUpRight size={18} aria-hidden />
+        More on GitHub <ArrowUpRight size={20} aria-hidden />
       </a>
     </section>
   );

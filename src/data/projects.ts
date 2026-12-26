@@ -13,8 +13,8 @@ export interface Project {
   featured: boolean;
   /** present when the project can be played live in the browser */
   gameKey?: GameKey;
-  /** screenshot path; projects without one are listed as text */
-  thumbnail?: string;
+  /** 16:10 screenshot path */
+  thumbnail: string;
   readme: string;
 }
 
@@ -51,81 +51,6 @@ A live EdTech platform that turns a goal into a personalized path: **Fields → 
 React · TypeScript · Supabase · Python · FastAPI`,
   },
   {
-    title: 'AUTOTING — Autonomous AI Marketing Platform',
-    repoName: 'autoting',
-    description:
-      "Full-stack marketing SaaS that crawls a company's site to infer a structured \"Brand Soul\" (Golden Circle), then runs an agentic content + image pipeline and a 9-tool SEO suite.",
-    tech: ['Next.js', 'FastAPI', 'Supabase', 'Gemini', 'AI Agents', 'SEO'],
-    tag: 'AI SaaS',
-    featured: true,
-    readme: `# AUTOTING — Autonomous AI Marketing Platform
-
-A full-stack marketing SaaS with a brand-strategy layer most AI tools lack: it crawls a company's site to infer a structured **"Brand Soul"** (belief, audience, voice, visual identity) via Simon Sinek's Golden Circle, then generates on-brand content led by the brand's WHY.
-
-## Highlights
-- **Agentic content pipeline** — brand-archaeology → strategist → copywriter → film-director
-- **Two-stage image engine** on Gemini 3 Pro Image, with a vision-judge scoring best-of-N outputs and automated brand compositing
-- **9-tool SEO suite** — on-page auditor with Core Web Vitals, JSON-LD article writer, AI-citability scorer
-- **Multi-channel publishing** (Buffer, X, Instagram, Medium), SSRF-guarded crawling, free-tier LLM key rotation
-
-## Stack
-Next.js · FastAPI · Supabase · Gemini`,
-  },
-  {
-    title: 'Verified Code-Optimization Engine (From-Scratch SLM)',
-    repoName: 'verified-code-optimizer',
-    description:
-      'A 33.9M-parameter decoder-only transformer built from scratch in PyTorch (BPE, RoPE, RMSNorm, SwiGLU), wrapped in a verification engine that proves each code rewrite is behaviorally identical and faster.',
-    tech: ['Python', 'PyTorch', 'Transformers', 'Compilers'],
-    github: 'https://github.com/vatsal-agra/SLM-code-optimizer',
-    tag: 'From Scratch',
-    featured: true,
-    readme: `# Verified Code-Optimization Engine
-### From-Scratch Small Language Model
-
-A **33.9M-parameter decoder-only transformer** built from scratch in PyTorch — **no HuggingFace, no pretrained weights**.
-
-## The Model
-- Custom **BPE tokenizer**, **RoPE**, multi-head causal attention, **RMSNorm**, and **SwiGLU**
-- Trained to **0.157 loss** on a 4GB laptop GPU with fp16, gradient accumulation, and cosine LR scheduling
-
-## The Verification Engine
-- Model-agnostic: **proves each rewrite is behaviorally identical and faster**
-- Runs candidates against the original across hundreds of fuzzed inputs in isolated subprocesses
-- Fits complexity curves to benchmark timings before accepting a rewrite
-
-## Productized
-AST-based hotspot scanner with pluggable proposers (local SLM, Claude API, or rule-based), repo-wide scanning, safe auto-fix, HTML evidence reports, and GitHub Actions CI.`,
-  },
-  {
-    title: 'Autonomous AI Newsletter Platform',
-    repoName: 'ai-newsletter',
-    description:
-      'A LangGraph multi-agent pipeline (Scout → Anchor → Copy Editor → Publisher) that researches, writes, adversarially reviews, and publishes weekly newsletters autonomously.',
-    tech: ['Next.js', 'FastAPI', 'LangGraph', 'Supabase', 'RAG'],
-    tag: 'Live',
-    featured: true,
-    readme: `# Autonomous AI Newsletter Platform
-
-A **LangGraph multi-agent pipeline** — **Scout → Anchor → Copy Editor → Publisher** — that researches, writes, adversarially reviews, and publishes weekly newsletters with no human in the loop.
-
-## How It Works
-- **Scout** scores live stories from Hacker News, RSS, and Reddit
-- **Anchor** drafts the issue
-- **Copy Editor** loops drafts back until they pass quality thresholds
-- **Publisher** ships it
-
-## Shipped With
-- Next.js subscriber site
-- Gemini + DeepSeek fallback routing
-- **ChromaDB cross-issue memory** to avoid repetition
-- AI hero images, category-filtered email via Resend
-- Admin panel with scheduling and spend tracking
-
-## Stack
-Next.js · FastAPI · LangGraph · Supabase`,
-  },
-  {
     title: 'Dice Alley — Real-Time Multiplayer Platform',
     repoName: 'dice-alley',
     description:
@@ -148,6 +73,84 @@ A browser-based game-night platform with **9 multiplayer games**, each an indepe
 Next.js · TypeScript · Supabase · WebRTC`,
   },
   {
+    title: 'AUTOTING — Autonomous AI Marketing Platform',
+    repoName: 'autoting',
+    description:
+      "Full-stack marketing SaaS that crawls a company's site to infer a structured \"Brand Soul\" (Golden Circle), then runs an agentic content + image pipeline and a 9-tool SEO suite.",
+    tech: ['Next.js', 'FastAPI', 'Supabase', 'Gemini', 'AI Agents', 'SEO'],
+    tag: 'AI SaaS',
+    featured: true,
+    thumbnail: '/work/autoting.webp',
+    readme: `# AUTOTING — Autonomous AI Marketing Platform
+
+A full-stack marketing SaaS with a brand-strategy layer most AI tools lack: it crawls a company's site to infer a structured **"Brand Soul"** (belief, audience, voice, visual identity) via Simon Sinek's Golden Circle, then generates on-brand content led by the brand's WHY.
+
+## Highlights
+- **Agentic content pipeline** — brand-archaeology → strategist → copywriter → film-director
+- **Two-stage image engine** on Gemini 3 Pro Image, with a vision-judge scoring best-of-N outputs and automated brand compositing
+- **9-tool SEO suite** — on-page auditor with Core Web Vitals, JSON-LD article writer, AI-citability scorer
+- **Multi-channel publishing** (Buffer, X, Instagram, Medium), SSRF-guarded crawling, free-tier LLM key rotation
+
+## Stack
+Next.js · FastAPI · Supabase · Gemini`,
+  },
+  {
+    title: 'Autonomous AI Newsletter Platform',
+    repoName: 'ai-newsletter',
+    description:
+      'A LangGraph multi-agent pipeline (Scout → Anchor → Copy Editor → Publisher) that researches, writes, adversarially reviews, and publishes weekly newsletters autonomously.',
+    tech: ['Next.js', 'FastAPI', 'LangGraph', 'Supabase', 'RAG'],
+    tag: 'Live',
+    featured: true,
+    thumbnail: '/work/newsletter.webp',
+    readme: `# Autonomous AI Newsletter Platform
+
+A **LangGraph multi-agent pipeline** — **Scout → Anchor → Copy Editor → Publisher** — that researches, writes, adversarially reviews, and publishes weekly newsletters with no human in the loop.
+
+## How It Works
+- **Scout** scores live stories from Hacker News, RSS, and Reddit
+- **Anchor** drafts the issue
+- **Copy Editor** loops drafts back until they pass quality thresholds
+- **Publisher** ships it
+
+## Shipped With
+- Next.js subscriber site
+- Gemini + DeepSeek fallback routing
+- **ChromaDB cross-issue memory** to avoid repetition
+- AI hero images, category-filtered email via Resend
+- Admin panel with scheduling and spend tracking
+
+## Stack
+Next.js · FastAPI · LangGraph · Supabase`,
+  },
+  {
+    title: 'Verified Code-Optimization Engine (From-Scratch SLM)',
+    repoName: 'verified-code-optimizer',
+    description:
+      'A 33.9M-parameter decoder-only transformer built from scratch in PyTorch (BPE, RoPE, RMSNorm, SwiGLU), wrapped in a verification engine that proves each code rewrite is behaviorally identical and faster.',
+    tech: ['Python', 'PyTorch', 'Transformers', 'Compilers'],
+    github: 'https://github.com/vatsal-agra/SLM-code-optimizer',
+    tag: 'From Scratch',
+    featured: true,
+    thumbnail: '/work/code-optimizer.webp',
+    readme: `# Verified Code-Optimization Engine
+### From-Scratch Small Language Model
+
+A **33.9M-parameter decoder-only transformer** built from scratch in PyTorch — **no HuggingFace, no pretrained weights**.
+
+## The Model
+- Custom **BPE tokenizer**, **RoPE**, multi-head causal attention, **RMSNorm**, and **SwiGLU**
+- Trained to **0.157 loss** on a 4GB laptop GPU with fp16, gradient accumulation, and cosine LR scheduling
+
+## The Verification Engine
+- Model-agnostic: **proves each rewrite is behaviorally identical and faster**
+- Runs candidates against the original across hundreds of fuzzed inputs in isolated subprocesses
+- Fits complexity curves to benchmark timings before accepting a rewrite
+
+## Productized
+AST-based hotspot scanner with pluggable proposers (local SLM, Claude API, or rule-based), repo-wide scanning, safe auto-fix, HTML evidence reports, and GitHub Actions CI.`,
+  },
+  {
     title: 'Jarvis — AI Voice Assistant & Autonomous Agent',
     repoName: 'jarvis-agent',
     description:
@@ -155,6 +158,7 @@ Next.js · TypeScript · Supabase · WebRTC`,
     tech: ['Python', 'Gemini', 'Playwright', 'Automation'],
     tag: 'Agentic',
     featured: true,
+    thumbnail: '/work/jarvis.webp',
     readme: `# Jarvis — AI Voice Assistant & Autonomous Agent (Windows)
 
 A **~5,300-line desktop agent** exposing **~100 callable tools** across voice, vision, web automation, desktop control, and memory — running on **Gemini 2.5 (free tier)** via OpenAI-compatible function calling with multi-key/multi-model rotation, **at zero cost and never touching the local GPU**.
@@ -176,6 +180,7 @@ Python · Gemini · Playwright`,
     github: 'https://github.com/vatsal-agra/MockMate',
     tag: 'GDG 2nd Place',
     featured: true,
+    thumbnail: '/work/mockmate.webp',
     readme: `# MockMate — Multimodal AI Interview Coach
 ### 🏆 2nd Place — GDG FlutterSprint Hackathon
 
