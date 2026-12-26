@@ -16,22 +16,22 @@ const Arcade = () => {
               browser. Pick one and play.
             </p>
             <p className="mt-3 hidden text-base [@media(pointer:coarse)]:block">
-              On a phone, go for Tic Tac Toe or the A* visualiser. The others need a keyboard.
+              On a phone, go for the first two or the A* visualiser. The others need a keyboard.
             </p>
           </div>
         </div>
 
-        <div className="mt-14 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4">
+        <div className="mt-14 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:mt-20 lg:grid-cols-6">
           {playableProjects.map((p, i) => (
             <div
               key={p.repoName}
-              className={`flex flex-col ${i === 0 ? 'sm:col-span-2 lg:row-span-2' : ''}`}
+              className={`flex flex-col ${i < 2 ? 'lg:col-span-3' : 'lg:col-span-2'} ${i === 4 ? 'sm:col-span-2' : ''}`}
             >
               <button
                 onClick={() => playGame(p.gameKey!)}
                 aria-label={`Play ${p.title}`}
                 className={`group relative w-full overflow-hidden rounded-md ${
-                  i === 0 ? 'aspect-[4/3] lg:aspect-auto lg:min-h-0 lg:flex-1' : 'aspect-[4/3]'
+                  i === 4 ? 'aspect-[4/3] sm:aspect-[8/3] lg:aspect-[4/3]' : 'aspect-[4/3]'
                 }`}
               >
                 <img
@@ -45,7 +45,7 @@ const Arcade = () => {
                 </span>
               </button>
               <div className="mt-4 flex items-baseline justify-between gap-4">
-                <h3 className={`font-semibold ${i === 0 ? 'text-2xl' : 'text-lg'}`}>{p.title}</h3>
+                <h3 className={`font-semibold ${i < 2 ? 'text-2xl' : 'text-lg'}`}>{p.title}</h3>
                 {p.github && (
                   <a
                     href={p.github}
@@ -58,7 +58,7 @@ const Arcade = () => {
                   </a>
                 )}
               </div>
-              {i === 0 && <p className="mt-2 max-w-xl leading-relaxed text-white/75">{p.description}</p>}
+              {i < 2 && <p className="mt-2 max-w-xl leading-relaxed text-white/75">{p.description}</p>}
             </div>
           ))}
         </div>

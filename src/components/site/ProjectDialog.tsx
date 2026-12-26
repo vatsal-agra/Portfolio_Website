@@ -1,18 +1,17 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useState, type ReactNode } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import { ArrowUpRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { GameKey, Project } from '@/data/projects';
 
 // Games load only when someone presses Play.
 const GAMES = {
+  'flappy-ai': lazy(() => import('@/components/FlappyAIGame')),
+  obby: lazy(() => import('@/components/Obby3DGame')),
   'space-invaders': lazy(() => import('@/components/SpaceInvadersGame')),
-  'brick-breaker': lazy(() => import('@/components/BrickBreakerGame')),
   'traffic-rider': lazy(() => import('@/components/TrafficRiderGame')),
-  'tic-tac-toe': lazy(() => import('@/components/TicTacToeGame')),
   pathfinder: lazy(() => import('@/components/PathfinderGame')),
 } satisfies Record<GameKey, unknown>;
+
+const ProjectDetails = lazy(() => import('./ProjectDetails'));
 
 interface ProjectDialogAPI {
   openProject: (p: Project) => void;
@@ -49,47 +48,12 @@ export const ProjectDialogProvider = ({ children }: { children: ReactNode }) => 
       </Dialog>
 
       <Dialog open={!!project} onOpenChange={(o) => !o && close()}>
-        <DialogContent className="block max-h-[92vh] max-w-3xl overflow-y-auto p-6 sm:p-12">
-          {project && <ProjectDetails project={project} />}
+        <DialogContent className="project-dialog flex flex-col gap-0 max-h-[94svh] w-[calc(100%-1.5rem)] max-w-5xl overflow-y-auto rounded-xl border-0 p-0">
+          <DialogTitle className="sr-only">{project?.title}</DialogTitle>
+          <DialogDescription className="sr-only">{project?.description}</DialogDescription>
+          <Suspense fallback={<div className="h-[60vh]" />}>{project && <ProjectDetails project={project} />}</Suspense>
         </DialogContent>
       </Dialog>
     </Ctx.Provider>
   );
 };
-
-const ProjectDetails = ({ project }: { project: Project }) => (
-  <>
-    <DialogTitle className="display pr-8 text-3xl leading-[1.1] sm:text-4xl">{project.title}</DialogTitle>
-    <DialogDescription className="mt-5 text-lg leading-relaxed">{project.description}</DialogDescription>
-
-    {(project.demo || project.github) && (
-      <div className="mt-6 flex gap-7 font-medium text-primary">
-        {project.demo && (
-          <a
-            href={project.demo}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 underline-offset-[6px] hover:underline"
-          >
-            Visit site <ArrowUpRight size={18} aria-hidden />
-          </a>
-        )}
-        {project.github && (
-          <a
-            href={project.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 underline-offset-[6px] hover:underline"
-          >
-            View on GitHub <ArrowUpRight size={18} aria-hidden />
-          </a>
-        )}
-      </div>
-    )}
-
-    <div className="readme mt-8 border-t pt-8 leading-relaxed">
-      {/* The dialog already shows the title, so drop the README's own heading. */}
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{project.readme.replace(/^# .*\n+/, '')}</ReactMarkdown>
-    </div>
-  </>
-);

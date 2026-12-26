@@ -1,240 +1,342 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { RotateCcw, X } from 'lucide-react';
+import * as THREE from 'three';
 import { Button } from '@/components/ui/button';
-import { X, RotateCcw } from 'lucide-react';
+import { BASE, LEVELS, SPAWNS, TRIGGERS, pathBlocks, spawnPlayer, stepPlayer, type Block, type Vec } from '@/games/obby';
 
-interface Platform {
-    x: number;
-    y: number;
-    z: number;
-    width: number;
-    height: number;
-    depth: number;
-    color: string;
-    isGoal?: boolean;
-    level?: number;
-}
+const KIND = { path: '#00ff00', light: '#ffffff', dark: '#000000', decoy: '#ffffff', trigger: '#ffffff' };
+/** Colour a trigger turns when you aim at it, as in the original. */
+const AIM = ['#80ff00', '#ff8000', '#ff0080', '#ffff00', '#00ff00'];
+const EYES = 1.65;
+const STEP = 1 / 120;
+
+/** The plain white cube face Ursina uses: light grey with a darker edge. */
+const cubeTexture = () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const c = canvas.getContext('2d')!;
+  c.fillStyle = '#adadad';
+  c.fillRect(0, 0, 64, 64);
+  c.fillStyle = '#dcdcdc';
+  c.fillRect(1, 1, 62, 62);
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+};
+
+const INSTRUCTIONS = [
+  '1) you have to reach the other platform',
+  '2) try clicking on the white boxes around you',
+  '3) one of those white boxes is a button for opening an obby',
+  '4) find that one white box, click on it and the obby will appear',
+  '5) complete the obby, reach the other platform',
+  '6) if you fall you go back to your last platform',
+  '7) stand in the hole on the other platform',
+  '8) then click on the box you are standing on, and woohoo!!',
+];
 
 export default function Obby3DGame({ onClose }: { onClose: () => void }) {
-    const [playerPos, setPlayerPos] = useState({ x: 0, y: 2, z: 0 });
-    const [rotation, setRotation] = useState({ x: 20, y: 45 });
-    const [currentLevel, setCurrentLevel] = useState(0);
-    const [gameWon, setGameWon] = useState(false);
-    const keysPressed = useRef<Set<string>>(new Set());
+  const mount = useRef<HTMLDivElement>(null);
+  const press = useRef({ x: 0, z: 0, jump: false, click: () => {} });
+  const [run, setRun] = useState(0);
+  const [done, setDone] = useState(0);
+  const [locked, setLocked] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [touch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
 
-    // Platforms based on the Python code structure
-    const platforms: Platform[] = [
-        // Level 0 - Starting platform (green)
-        { x: 0, y: 0, z: 0, width: 6, height: 1, depth: 6, color: '#00FF00' },
-        { x: 0, y: 0, z: 8, width: 2, height: 1, depth: 2, color: '#FFFFFF', isGoal: true, level: 0 },
+  useEffect(() => {
+    const host = mount.current!;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    host.appendChild(renderer.domElement);
+    const el = renderer.domElement;
+    el.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
 
-        // Level 1 - Green platforms
-        { x: 8, y: 2, z: 2, width: 2, height: 1, depth: 2, color: '#00FF00' },
-        { x: 14, y: 4, z: 6, width: 2, height: 1, depth: 2, color: '#00FF00' },
-        { x: 16, y: 6, z: 10, width: 2, height: 1, depth: 2, color: '#00FF00' },
-        { x: 20, y: 0, z: 20, width: 6, height: 1, depth: 6, color: '#00FF00' },
-        { x: 21, y: 0, z: 21, width: 2, height: 1, depth: 2, color: '#FFFFFF', isGoal: true, level: 1 },
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#404040');
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 200);
+    camera.rotation.order = 'YXZ';
 
-        // Level 2 - Orange platforms
-        { x: 24, y: -2, z: 24, width: 2, height: 1, depth: 2, color: '#FFA500' },
-        { x: 26, y: 0, z: 27, width: 2, height: 1, depth: 2, color: '#FFA500' },
-        { x: 28, y: -1, z: 30, width: 2, height: 1, depth: 2, color: '#FFA500' },
-        { x: 30, y: 0, z: 40, width: 6, height: 1, depth: 6, color: '#FFA500' },
-        { x: 31, y: 0, z: 41, width: 2, height: 1, depth: 2, color: '#FFFFFF', isGoal: true, level: 2 },
-
-        // Level 3 - Pink platforms
-        { x: 28, y: 0, z: 43, width: 2, height: 1, depth: 2, color: '#FFC0CB' },
-        { x: 24, y: 1, z: 44, width: 2, height: 1, depth: 2, color: '#FFC0CB' },
-        { x: 19, y: -1, z: 39, width: 2, height: 1, depth: 2, color: '#FFC0CB' },
-        { x: 10, y: 0, z: 29, width: 2, height: 1, depth: 2, color: '#FFC0CB' },
-        { x: 5, y: 0, z: 29, width: 6, height: 1, depth: 6, color: '#FFC0CB' },
-        { x: 5, y: 0, z: 29, width: 2, height: 1, depth: 2, color: '#FFFFFF', isGoal: true, level: 3 },
-
-        // Level 4 - Yellow platforms (final)
-        { x: 2, y: -1, z: 26, width: 2, height: 1, depth: 2, color: '#FFFF00' },
-        { x: 0, y: 0, z: 24, width: 2, height: 1, depth: 2, color: '#FFFF00' },
-        { x: -2, y: 2, z: 16, width: 2, height: 1, depth: 2, color: '#FFFF00' },
-        { x: 0, y: 3, z: 10, width: 2, height: 1, depth: 2, color: '#FFFF00' },
-        { x: 1, y: 6, z: 2, width: 6, height: 1, depth: 6, color: '#FFFF00' },
-        { x: 1, y: 7, z: 2, width: 2, height: 1, depth: 2, color: '#FFFFFF', isGoal: true, level: 4 },
-    ];
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            keysPressed.current.add(e.key.toLowerCase());
-        };
-
-        const handleKeyUp = (e: KeyboardEvent) => {
-            keysPressed.current.delete(e.key.toLowerCase());
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        window.addEventListener('keyup', handleKeyUp);
-
-        const gameLoop = setInterval(() => {
-            setPlayerPos(prev => {
-                let newX = prev.x;
-                let newY = prev.y;
-                let newZ = prev.z;
-
-                const speed = 0.3;
-                if (keysPressed.current.has('w')) newZ += speed;
-                if (keysPressed.current.has('s')) newZ -= speed;
-                if (keysPressed.current.has('a')) newX -= speed;
-                if (keysPressed.current.has('d')) newX += speed;
-                if (keysPressed.current.has(' ')) newY += 0.5;
-
-                // Gravity
-                newY -= 0.1;
-
-                // Check collision with platforms
-                let onPlatform = false;
-                for (const platform of platforms) {
-                    if (
-                        newX >= platform.x - platform.width / 2 &&
-                        newX <= platform.x + platform.width / 2 &&
-                        newZ >= platform.z - platform.depth / 2 &&
-                        newZ <= platform.z + platform.depth / 2 &&
-                        newY <= platform.y + platform.height + 0.5 &&
-                        newY >= platform.y
-                    ) {
-                        newY = platform.y + platform.height;
-                        onPlatform = true;
-
-                        // Check if goal platform
-                        if (platform.isGoal && platform.level === currentLevel) {
-                            setTimeout(() => {
-                                if (platform.level === 4) {
-                                    setGameWon(true);
-                                } else {
-                                    setCurrentLevel(prev => prev + 1);
-                                }
-                            }, 100);
-                        }
-                    }
-                }
-
-                // Reset if fall too far
-                if (newY < -10) {
-                    return { x: 0, y: 2, z: 0 };
-                }
-
-                return { x: newX, y: newY, z: newZ };
-            });
-        }, 1000 / 60);
-
-        return () => {
-            window.removeEventListener('keydown', handleKeyDown);
-            window.removeEventListener('keyup', handleKeyUp);
-            clearInterval(gameLoop);
-        };
-    }, [currentLevel]);
-
-    const reset = () => {
-        setPlayerPos({ x: 0, y: 2, z: 0 });
-        setCurrentLevel(0);
-        setGameWon(false);
+    const geometry = new THREE.BoxGeometry(1, 1, 1);
+    const texture = cubeTexture();
+    const meshes: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>[] = [];
+    const solid: Vec[] = [];
+    const colorOf = (b: Block) => (b.kind === 'path' ? LEVELS[b.level].color : KIND[b.kind]);
+    const add = (b: Block) => {
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture, color: colorOf(b) }));
+      // The original's z axis points forward; three.js points it back, so it is flipped for drawing.
+      mesh.position.set(b.pos[0], b.pos[1] - 0.5, -b.pos[2]);
+      mesh.userData = b;
+      scene.add(mesh);
+      meshes.push(mesh);
+      solid.push(b.pos);
     };
+    BASE.forEach(add);
 
-    const levelMessages = [
-        'Find the white platform!',
-        'Level 1 Complete! Green path unlocked!',
-        'Level 2 Complete! Orange path unlocked!',
-        'Level 3 Complete! Pink path unlocked!',
-        'Level 4 Complete! Yellow path unlocked!',
-    ];
+    let level = 0; // courses opened so far
+    let player = spawnPlayer(SPAWNS[0]);
+    let yaw = 0;
+    let pitch = -0.15;
+    let safe = 0; // last platform reached
+    const keys = new Set<string>();
+    const ray = new THREE.Raycaster();
+    const centre = new THREE.Vector2(0, 0);
+    let aimed: THREE.Intersection | undefined;
 
-    return (
-        <div className="flex flex-col items-center justify-center bg-gradient-to-b from-sky-400 to-sky-200 p-4 rounded-lg relative overflow-hidden" style={{ height: '600px' }}>
-            <div className="flex w-full justify-between items-center mb-4 max-w-[800px] z-10">
-                <div>
-                    <span className="text-black text-xl font-bold">3D OBBY Platformer</span>
-                    <div className="text-sm text-black">Level: {currentLevel + 1}/5</div>
-                </div>
-                <div className="flex gap-2">
-                    <Button variant="ghost" size="sm" className="bg-white/80 hover:bg-white" onClick={reset}>
-                        <RotateCcw className="mr-2 h-4 w-4" /> Reset
-                    </Button>
-                    <Button variant="ghost" size="sm" className="bg-white/80 hover:bg-white" onClick={onClose}>
-                        <X className="mr-2 h-4 w-4" /> Close
-                    </Button>
-                </div>
-            </div>
+    const near = (l: number) => Math.hypot(player.x - TRIGGERS[l][0], player.z - TRIGGERS[l][2]) < 2 && Math.abs(player.y - TRIGGERS[l][1]) < 2;
+    const buildable = (b: Block) => b.kind === 'path' && b.level === 0;
 
-            {/* 3D Scene */}
-            <div
-                className="relative w-full h-full"
-                style={{ perspective: '1000px' }}
-            >
-                <div
-                    style={{
-                        transform: `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg) translateX(${-playerPos.x * 20}px) translateY(${playerPos.y * 20}px) translateZ(${-playerPos.z * 20}px)`,
-                        transformStyle: 'preserve-3d',
-                        width: '100%',
-                        height: '100%',
-                        position: 'relative',
-                    }}
-                >
-                    {/* Platforms */}
-                    {platforms.map((platform, i) => (
-                        <div
-                            key={i}
-                            style={{
-                                position: 'absolute',
-                                width: `${platform.width * 20}px`,
-                                height: `${platform.height * 20}px`,
-                                backgroundColor: platform.color,
-                                transform: `translate3d(${platform.x * 20}px, ${-platform.y * 20}px, ${platform.z * 20}px)`,
-                                transformStyle: 'preserve-3d',
-                                border: '2px solid rgba(0,0,0,0.3)',
-                                boxShadow: '0 4px 8px rgba(0,0,0,0.3)',
-                            }}
-                        />
-                    ))}
+    const click = (remove = false) => {
+      if (!aimed) return;
+      const mesh = aimed.object as (typeof meshes)[number];
+      const b = mesh.userData as Block;
+      if (buildable(b)) {
+        // As in the original, green blocks can be built on (left click) and removed (right click).
+        if (remove) {
+          scene.remove(mesh);
+          mesh.material.dispose();
+          const i = meshes.indexOf(mesh);
+          meshes.splice(i, 1);
+          solid.splice(i, 1);
+        } else {
+          const n = aimed.face!.normal;
+          const pos: Vec = [b.pos[0] + Math.round(n.x), b.pos[1] + Math.round(n.y), b.pos[2] - Math.round(n.z)];
+          const inside = Math.abs(player.x - pos[0]) < 0.8 && Math.abs(player.z - pos[2]) < 0.8 && player.y < pos[1] && player.y + 1.75 > pos[1] - 1;
+          const taken = solid.some((s) => s.every((v, i) => v === pos[i]));
+          if (!inside && !taken) add({ pos, kind: 'path', level: 0 });
+        }
+      } else if (!remove && b.kind === 'trigger' && b.level === level && (level === 0 || near(level))) {
+        if (level < LEVELS.length) pathBlocks(level).forEach(add);
+        level++;
+        setDone(level);
+        if (level > LEVELS.length) document.exitPointerLock?.();
+      }
+    };
+    press.current.click = () => click();
 
-                    {/* Player */}
-                    <div
-                        style={{
-                            position: 'absolute',
-                            width: '20px',
-                            height: '40px',
-                            backgroundColor: '#FF0000',
-                            transform: `translate3d(${playerPos.x * 20}px, ${-playerPos.y * 20}px, ${playerPos.z * 20}px)`,
-                            transformStyle: 'preserve-3d',
-                            border: '2px solid #AA0000',
-                            borderRadius: '4px',
-                        }}
-                    />
-                </div>
-            </div>
+    const turn = (dx: number, dy: number, rate: number) => {
+      yaw -= dx * rate;
+      pitch = Math.max(-1.55, Math.min(1.55, pitch - dy * rate));
+    };
+    const isLocked = () => document.pointerLockElement === el;
+    let drag: number | null = null;
+    let dragged = 0;
+    const onDown = (e: PointerEvent) => {
+      if (isLocked()) return click(e.button === 2);
+      drag = e.pointerId;
+      dragged = 0;
+      el.setPointerCapture(e.pointerId);
+      if (e.pointerType === 'mouse') {
+        // Browsers can refuse the lock; dragging to look still works then.
+        const request = el.requestPointerLock?.() as unknown as Promise<void> | undefined;
+        request?.catch?.(() => {});
+      }
+    };
+    const onMove = (e: PointerEvent) => {
+      if (isLocked()) turn(e.movementX, e.movementY, 0.0022);
+      else if (drag === e.pointerId) {
+        dragged += Math.abs(e.movementX) + Math.abs(e.movementY);
+        turn(e.movementX, e.movementY, 0.006);
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      if (drag === e.pointerId && e.pointerType !== 'mouse' && dragged < 8) click();
+      drag = null;
+    };
+    const onLock = () => setLocked(isLocked());
+    const onKey = (e: KeyboardEvent) => {
+      const down = e.type === 'keydown';
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+      if (down && e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) return setRun((n) => n + 1);
+      if (down) keys.add(e.code);
+      else keys.delete(e.code);
+    };
+    const noMenu = (e: Event) => e.preventDefault();
+    const blur = () => keys.clear();
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+    el.addEventListener('contextmenu', noMenu);
+    document.addEventListener('pointerlockchange', onLock);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKey);
+    window.addEventListener('blur', blur);
 
-            {/* Instructions */}
-            <div className="absolute bottom-4 left-4 bg-black/70 text-white p-3 rounded-lg text-sm max-w-[300px] z-10">
-                <div className="font-bold mb-1">{levelMessages[currentLevel]}</div>
-                <div>WASD: Move</div>
-                <div>SPACE: Jump</div>
-                <div>Reach white platforms to progress!</div>
-            </div>
+    const resize = () => {
+      const { clientWidth: w, clientHeight: h } = host;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(host);
+    resize();
 
-            {/* Level Complete Messages */}
-            {currentLevel > 0 && !gameWon && (
-                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-green-500 text-white px-6 py-3 rounded-lg text-xl font-bold z-20">
-                    {levelMessages[currentLevel]}
-                </div>
-            )}
+    let frame = 0;
+    let last = performance.now();
+    let owed = 0;
+    const has = (...codes: string[]) => (codes.some((c) => keys.has(c)) ? 1 : 0);
+    const loop = (now: number) => {
+      owed += Math.min(0.1, (now - last) / 1000);
+      last = now;
+      let side = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + press.current.x;
+      let ahead = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') + press.current.z;
+      const length = Math.max(1, Math.hypot(side, ahead));
+      side /= length;
+      ahead /= length;
+      const sin = Math.sin(yaw);
+      const cos = Math.cos(yaw);
+      while (owed >= STEP) {
+        owed -= STEP;
+        stepPlayer(player, solid, side * cos - ahead * sin, side * sin + ahead * cos, keys.has('Space') || press.current.jump, STEP);
+        if (player.grounded) for (let l = safe + 1; l < SPAWNS.length; l++) if (near(l)) safe = l;
+        if (player.y < -14) player = spawnPlayer(SPAWNS[safe]);
+      }
+      camera.position.set(player.x, player.y + EYES, -player.z);
+      camera.rotation.set(pitch, yaw, 0);
 
-            {/* Win Screen */}
-            {gameWon && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/80 z-30">
-                    <div className="text-center">
-                        <h2 className="text-white text-5xl font-bold mb-4">🎉 CONGRATULATIONS! 🎉</h2>
-                        <p className="text-white text-2xl mb-2">You finished the hardest OBBY!</p>
-                        <p className="text-green-400 text-xl mb-6">All 5 levels complete!</p>
-                        <Button onClick={reset} className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 text-xl">
-                            Play Again
-                        </Button>
-                    </div>
-                </div>
-            )}
+      camera.updateMatrixWorld();
+      ray.setFromCamera(centre, camera);
+      const hit = ray.intersectObjects(meshes, false)[0];
+      if (hit?.object !== aimed?.object) {
+        if (aimed) {
+          const old = aimed.object as (typeof meshes)[number];
+          old.material.color.set(colorOf(old.userData as Block));
+        }
+        if (hit) {
+          const mesh = hit.object as (typeof meshes)[number];
+          const b = mesh.userData as Block;
+          if (b.kind === 'decoy') mesh.material.color.set('#ffff00');
+          else if (b.kind === 'trigger') mesh.material.color.set(AIM[b.level]);
+          else mesh.material.color.lerp(new THREE.Color('#ffffff'), 0.25);
+        }
+      }
+      aimed = hit;
+      renderer.render(scene, camera);
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      if (isLocked()) document.exitPointerLock();
+      document.removeEventListener('pointerlockchange', onLock);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKey);
+      window.removeEventListener('blur', blur);
+      meshes.forEach((m) => m.material.dispose());
+      geometry.dispose();
+      texture.dispose();
+      renderer.dispose();
+      el.remove();
+    };
+  }, [run]);
+
+  const restart = () => {
+    setDone(0);
+    setRun((n) => n + 1);
+  };
+  useEffect(() => setDone(0), [run]);
+
+  const won = done > LEVELS.length;
+  const stick = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (e.type === 'pointerdown') e.currentTarget.setPointerCapture(e.pointerId);
+    const x = (e.clientX - box.left - box.width / 2) / (box.width / 2);
+    const z = (box.top + box.height / 2 - e.clientY) / (box.height / 2);
+    const size = Math.max(1, Math.hypot(x, z));
+    Object.assign(press.current, { x: x / size, z: z / size });
+  };
+  const letGo = () => Object.assign(press.current, { x: 0, z: 0 });
+
+  return (
+    <div className="bg-black p-4 text-white sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xl font-semibold">3D Obstacle Course</p>
+        <div className="flex">
+          <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 hover:text-white" onClick={restart}>
+            <RotateCcw className="mr-2 h-4 w-4" /> Restart
+          </Button>
+          <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 hover:text-white" onClick={onClose}>
+            <X className="mr-2 h-4 w-4" /> Close
+          </Button>
         </div>
-    );
+      </div>
+
+      <div className="relative h-[min(66svh,600px)] select-none overflow-hidden rounded-md bg-[#404040]">
+        <div ref={mount} className="absolute inset-0" />
+        {failed && <p className="absolute inset-0 grid place-items-center p-8 text-center">This game needs WebGL, which this browser has turned off.</p>}
+
+        <span className="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[#ff0080]" />
+        <ol className={`pointer-events-none absolute left-3 top-3 space-y-0.5 text-sm leading-snug [text-shadow:0_1px_2px_#000] ${done ? 'hidden' : ''} ${touch ? 'max-w-[62%] text-xs' : ''}`}>
+          {INSTRUCTIONS.map((line) => <li key={line}>{line}</li>)}
+        </ol>
+        <ul className="pointer-events-none absolute right-3 z-10 top-3 text-right font-medium [text-shadow:0_1px_2px_#000]">
+          {[1, 2, 3, 4].filter((l) => done > l).map((l) => (
+            <li key={l} style={{ color: AIM[l] }}>level {l} complete</li>
+          ))}
+          {won && <li style={{ color: AIM[4] }}>wow you won! good job! :)</li>}
+        </ul>
+
+        {won && (
+          <div className="absolute inset-0 grid place-content-center gap-5 bg-black/75 p-6 text-center">
+            <p className="text-3xl font-bold text-[#ff4d4d] sm:text-4xl">
+              wow!!!!! congratulations
+              <br />
+              you just finished the hardest obby
+            </p>
+            <Button className="mx-auto" onClick={restart}>Play again</Button>
+          </div>
+        )}
+        {!locked && !touch && !won && !failed && (
+          <p className="pointer-events-none absolute inset-x-0 bottom-6 mx-auto w-fit rounded-md bg-white px-5 py-3 font-semibold text-foreground">
+            Click the game to look around
+          </p>
+        )}
+        {touch && !won && (
+          <>
+            <div
+              onPointerDown={stick}
+              onPointerMove={(e) => e.buttons && stick(e)}
+              onPointerUp={letGo}
+              onPointerCancel={letGo}
+              aria-label="Move"
+              className="absolute bottom-4 left-4 grid h-28 w-28 touch-none place-items-center rounded-full border-2 border-white/60 bg-white/10 text-sm"
+            >
+              Move
+            </div>
+            <div className="absolute bottom-4 right-4 flex flex-col gap-3">
+              <button onPointerDown={() => press.current.click()} className="h-14 w-20 touch-none rounded-md bg-white/20 font-medium">
+                Click
+              </button>
+              <button
+                onPointerDown={() => (press.current.jump = true)}
+                onPointerUp={() => (press.current.jump = false)}
+                onPointerCancel={() => (press.current.jump = false)}
+                onPointerLeave={() => (press.current.jump = false)}
+                className="h-14 w-20 touch-none rounded-md bg-white/30 font-medium"
+              >
+                Jump
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      <p className="mt-3 text-center text-sm text-white/75">
+        {touch
+          ? 'Drag anywhere to look around. Aim the pink dot at a box and press Click.'
+          : 'WASD to move, mouse to look, Space to jump, click to press a box, R to restart, Esc to free the mouse.'}
+      </p>
+    </div>
+  );
 }

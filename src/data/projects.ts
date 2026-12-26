@@ -1,4 +1,4 @@
-export type GameKey = 'space-invaders' | 'brick-breaker' | 'traffic-rider' | 'tic-tac-toe' | 'pathfinder';
+export type GameKey = 'flappy-ai' | 'obby' | 'space-invaders' | 'pathfinder' | 'traffic-rider';
 
 export interface Project {
   title: string;
@@ -15,7 +15,10 @@ export interface Project {
   gameKey?: GameKey;
   /** 16:10 screenshot path */
   thumbnail: string;
-  readme: string;
+  /** three tall app screens, shown in phones instead of a laptop (middle one in front) */
+  phoneScreens?: [string, string, string];
+  /** backdrop colour behind the device in the work section */
+  stage?: string;
 }
 
 export const GITHUB_PROFILE = 'https://github.com/vatsal-agra';
@@ -32,23 +35,7 @@ export const projects: Project[] = [
     tag: 'Live · Co-Founder',
     featured: true,
     thumbnail: '/work/aiskillbench.webp',
-    readme: `# AISkillBench
-**AI Skills Learning & Certification Platform — co-founded & built end-to-end.**
-
-A live EdTech platform that turns a goal into a personalized path: **Fields → Roles → Skills → Courses**, ranked by a goal-weighted scoring algorithm across **640+ courses, 50+ roles, and 180+ skills**, with QR-verified certifications.
-
-## Production AI Agents
-- **Learning coach** grounded in each user's live path
-- **Support bot** — TF-IDF + ChromaDB RAG with deterministic payment/progress lookups
-- **Multi-LLM email agent** (Gemini / OpenAI / DeepSeek) with classifier + reviewer sub-agents
-
-## Engineering
-- 5-layer **LLM guardrail framework** with a regression suite
-- Multi-currency payments (Razorpay, PhonePe, Stripe)
-- Deployed on an Ubuntu VPS (nginx, systemd) across separate dev/production Supabase environments
-
-## Stack
-React · TypeScript · Supabase · Python · FastAPI`,
+    stage: '#8a472e',
   },
   {
     title: 'Dice Alley — Real-Time Multiplayer Platform',
@@ -60,17 +47,7 @@ React · TypeScript · Supabase · Python · FastAPI`,
     tag: 'Live',
     featured: true,
     thumbnail: '/work/dice-alley.webp',
-    readme: `# Dice Alley — Real-Time Multiplayer Game Platform
-
-A browser-based game-night platform with **9 multiplayer games**, each an independent TypeScript state machine + React board with AI bots, synced via a **host-authoritative engine over Supabase Realtime** (move sync, late-join resync, reconnect-from-snapshot).
-
-## Built From Scratch
-- **Peer-to-peer voice chat** — WebRTC full mesh, Supabase signaling, STUN/TURN
-- XP / leveling, daily streaks, 30+ achievements, a live leaderboard, and spectator mode
-- Guest play via anonymous auth, secured with Postgres row-level security
-
-## Stack
-Next.js · TypeScript · Supabase · WebRTC`,
+    stage: '#4a4622',
   },
   {
     title: 'AUTOTING — Autonomous AI Marketing Platform',
@@ -81,18 +58,7 @@ Next.js · TypeScript · Supabase · WebRTC`,
     tag: 'AI SaaS',
     featured: true,
     thumbnail: '/work/autoting.webp',
-    readme: `# AUTOTING — Autonomous AI Marketing Platform
-
-A full-stack marketing SaaS with a brand-strategy layer most AI tools lack: it crawls a company's site to infer a structured **"Brand Soul"** (belief, audience, voice, visual identity) via Simon Sinek's Golden Circle, then generates on-brand content led by the brand's WHY.
-
-## Highlights
-- **Agentic content pipeline** — brand-archaeology → strategist → copywriter → film-director
-- **Two-stage image engine** on Gemini 3 Pro Image, with a vision-judge scoring best-of-N outputs and automated brand compositing
-- **9-tool SEO suite** — on-page auditor with Core Web Vitals, JSON-LD article writer, AI-citability scorer
-- **Multi-channel publishing** (Buffer, X, Instagram, Medium), SSRF-guarded crawling, free-tier LLM key rotation
-
-## Stack
-Next.js · FastAPI · Supabase · Gemini`,
+    stage: '#dccbbd',
   },
   {
     title: 'Autonomous AI Newsletter Platform',
@@ -103,25 +69,7 @@ Next.js · FastAPI · Supabase · Gemini`,
     tag: 'Live',
     featured: true,
     thumbnail: '/work/newsletter.webp',
-    readme: `# Autonomous AI Newsletter Platform
-
-A **LangGraph multi-agent pipeline** — **Scout → Anchor → Copy Editor → Publisher** — that researches, writes, adversarially reviews, and publishes weekly newsletters with no human in the loop.
-
-## How It Works
-- **Scout** scores live stories from Hacker News, RSS, and Reddit
-- **Anchor** drafts the issue
-- **Copy Editor** loops drafts back until they pass quality thresholds
-- **Publisher** ships it
-
-## Shipped With
-- Next.js subscriber site
-- Gemini + DeepSeek fallback routing
-- **ChromaDB cross-issue memory** to avoid repetition
-- AI hero images, category-filtered email via Resend
-- Admin panel with scheduling and spend tracking
-
-## Stack
-Next.js · FastAPI · LangGraph · Supabase`,
+    stage: '#c08a70',
   },
   {
     title: 'Verified Code-Optimization Engine (From-Scratch SLM)',
@@ -133,22 +81,7 @@ Next.js · FastAPI · LangGraph · Supabase`,
     tag: 'From Scratch',
     featured: true,
     thumbnail: '/work/code-optimizer.webp',
-    readme: `# Verified Code-Optimization Engine
-### From-Scratch Small Language Model
-
-A **33.9M-parameter decoder-only transformer** built from scratch in PyTorch — **no HuggingFace, no pretrained weights**.
-
-## The Model
-- Custom **BPE tokenizer**, **RoPE**, multi-head causal attention, **RMSNorm**, and **SwiGLU**
-- Trained to **0.157 loss** on a 4GB laptop GPU with fp16, gradient accumulation, and cosine LR scheduling
-
-## The Verification Engine
-- Model-agnostic: **proves each rewrite is behaviorally identical and faster**
-- Runs candidates against the original across hundreds of fuzzed inputs in isolated subprocesses
-- Fits complexity curves to benchmark timings before accepting a rewrite
-
-## Productized
-AST-based hotspot scanner with pluggable proposers (local SLM, Claude API, or rule-based), repo-wide scanning, safe auto-fix, HTML evidence reports, and GitHub Actions CI.`,
+    stage: '#cfcbb0',
   },
   {
     title: 'Jarvis — AI Voice Assistant & Autonomous Agent',
@@ -159,17 +92,7 @@ AST-based hotspot scanner with pluggable proposers (local SLM, Claude API, or ru
     tag: 'Agentic',
     featured: true,
     thumbnail: '/work/jarvis.webp',
-    readme: `# Jarvis — AI Voice Assistant & Autonomous Agent (Windows)
-
-A **~5,300-line desktop agent** exposing **~100 callable tools** across voice, vision, web automation, desktop control, and memory — running on **Gemini 2.5 (free tier)** via OpenAI-compatible function calling with multi-key/multi-model rotation, **at zero cost and never touching the local GPU**.
-
-## Capabilities
-- Drives any website via **Playwright** using an indexed-DOM snapshot with vision-based verification
-- Controls native Windows apps via **UI-Automation**
-- Long-term **RAG memory**, runtime self-extension, Telegram phone control, and a live SSE HUD
-
-## Stack
-Python · Gemini · Playwright`,
+    stage: '#d9a184',
   },
   {
     title: 'MockMate — Multimodal AI Interview Coach',
@@ -180,22 +103,34 @@ Python · Gemini · Playwright`,
     github: 'https://github.com/vatsal-agra/MockMate',
     tag: 'GDG 2nd Place',
     featured: true,
-    thumbnail: '/work/mockmate.webp',
-    readme: `# MockMate — Multimodal AI Interview Coach
-### 🏆 2nd Place — GDG FlutterSprint Hackathon
-
-A multimodal mock-interview app that bridges preparation and real interview success.
-
-## What It Does
-- Generates **role-specific questions** from a user's CV/JD via **Gemini**
-- Records video answers and uses **Google ML Kit** to analyze facial expression and vocal confidence
-- Produces structured, **per-answer improvement reports**
-
-## Stack
-Flutter · Gemini API · Google ML Kit · Firebase`,
+    thumbnail: '/work/mockmate-home.webp',
+    phoneScreens: ['/work/mockmate-tips.webp', '/work/mockmate-home.webp', '/work/mockmate-results.webp'],
+    stage: '#5d5930',
   },
 
   // ===== ARCADE — browser-playable games (Python, ported to the web) =====
+  {
+    title: 'Flappy Bird AI',
+    repoName: 'flappy-bird-ai',
+    description:
+      'Watch twenty neural networks teach themselves Flappy Bird through evolution, then race the best one yourself.',
+    tech: ['Python', 'NEAT', 'Pygame'],
+    github: 'https://github.com/vatsal-agra/flappy-bird-ai',
+    featured: false,
+    gameKey: 'flappy-ai',
+    thumbnail: '/arcade/flappy-ai.webp',
+  },
+  {
+    title: '3D Obstacle Course',
+    repoName: '3d-obstacle-course-ursina',
+    description:
+      'A first-person obstacle course with four levels. Find the hidden trigger among the decoys to open each path.',
+    tech: ['Python', 'Ursina'],
+    github: 'https://github.com/vatsal-agra/3d-obstacle-course-ursina',
+    featured: false,
+    gameKey: 'obby',
+    thumbnail: '/arcade/obby.webp',
+  },
   {
     title: 'Space Invaders',
     repoName: 'space-invaders-pygame',
@@ -206,19 +141,6 @@ Flutter · Gemini API · Google ML Kit · Firebase`,
     featured: false,
     gameKey: 'space-invaders',
     thumbnail: '/arcade/space-invaders.webp',
-    readme: `# Space Invaders
-
-A fully featured Space Invaders arcade game built from scratch in Python — home screen, multiple levels, a coin economy, and an in-game shop.
-
-## Features
-- **Multiple Levels** — enemies increase in number and speed as you progress
-- **Coin Economy** — earn coins by defeating enemies, spend on upgrades
-- **2x Bullet Speed Upgrade** — purchasable in the shop
-- **Sound Effects** — shooting, explosion, and background music
-- Game Over & Win states
-
-## Stack
-Python · Pygame`,
   },
   {
     title: 'A* Pathfinder Visualiser',
@@ -230,34 +152,6 @@ Python · Pygame`,
     featured: false,
     gameKey: 'pathfinder',
     thumbnail: '/arcade/pathfinder.webp',
-    readme: `# A* Pathfinding Visualiser
-
-An interactive real-time visualisation of the A* search algorithm — place a start, an end, and barriers on a grid, then watch A* find the shortest path step by step.
-
-## Controls
-- **Left click** — place start, then end, then barriers
-- **Right click** — remove a node
-- **Spacebar** — run the algorithm
-- **C** — clear the grid
-
-## Stack
-Python · Pygame`,
-  },
-  {
-    title: 'Brick Breaker',
-    repoName: 'brick-breaker-game',
-    description:
-      'Classic breakout-style arcade game with colorful bricks, paddle physics, and progressive difficulty.',
-    tech: ['Python', 'Pygame'],
-    featured: false,
-    gameKey: 'brick-breaker',
-    thumbnail: '/arcade/brick-breaker.webp',
-    readme: `# Brick Breaker
-
-A retro-style Brick Breaker arcade game built with Python and Pygame — colorful rows of bricks, smooth paddle control, angle-based ball physics, and progressive difficulty.
-
-## Stack
-Python · Pygame`,
   },
   {
     title: 'Traffic Rider',
@@ -268,28 +162,6 @@ Python · Pygame`,
     featured: false,
     gameKey: 'traffic-rider',
     thumbnail: '/arcade/traffic-rider.webp',
-    readme: `# Traffic Rider
-
-A fast-paced top-down car racing game built with Python and Pygame. Dodge oncoming traffic and survive as long as possible while your distance meter climbs.
-
-## Stack
-Python · Pygame`,
-  },
-  {
-    title: 'Modern Tic Tac Toe',
-    repoName: 'modern-tic-tac-toe',
-    description:
-      'Beautifully designed two-player Tic Tac Toe with persistent score tracking across rounds.',
-    tech: ['Python', 'Tkinter'],
-    featured: false,
-    gameKey: 'tic-tac-toe',
-    thumbnail: '/arcade/tic-tac-toe.webp',
-    readme: `# Modern Tic Tac Toe
-
-A clean, modern two-player Tic Tac Toe built with Python and Tkinter — persistent score tracking, full win/draw detection, and an elegant minimal design.
-
-## Stack
-Python · Tkinter`,
   },
 ];
 
